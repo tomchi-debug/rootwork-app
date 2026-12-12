@@ -1,0 +1,28 @@
+name: Publish APK
+on:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: Direct download URL of rootwork.apk
+        required: true
+      version:
+        description: Version label, e.g. 1.4.0
+        required: true
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        env:
+          URL: ${{ inputs.url }}
+        run: curl -fL --retry 3 -o rootwork.apk "$URL" && ls -l rootwork.apk
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          tag="v${VERSION}-$(date -u +%Y%m%d-%H%M)"
+          gh release create "$tag" rootwork.apk -R "$GITHUB_REPOSITORY" --title "Rootwork $VERSION" \
+            --notes "Rootwork for Android. Download **rootwork.apk** below and open it to install. Latest build is always at https://github.com/$GITHUB_REPOSITORY/releases/latest/download/rootwork.apk" --latest
